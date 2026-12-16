@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>webmeet</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>webmeet</h1>
+    <span class="tag">開發中</span>
+  </header>
+
+  <!-- 大廳：輸入名稱與會議室 -->
+  <main id="lobby" class="card">
+    <h2>加入會議</h2>
+    <label for="name">你的名稱</label>
+    <input id="name" type="text" placeholder="例如：小明" maxlength="30">
+
+    <label for="room">會議室代碼</label>
+    <div class="row">
+      <input id="room" type="text" placeholder="例如：abc-1234" maxlength="20">
+      <button id="newRoom" class="secondary" type="button">產生代碼</button>
+    </div>
+
+    <button id="join" type="button">進入會議</button>
+    <p id="lobbyMsg" class="msg"></p>
+  </main>
+
+  <!-- 會議室畫面 -->
+  <section id="meeting" class="hidden">
+    <div class="meeting-head">
+      <div>
+        會議室：<strong id="roomLabel"></strong>
+        <button id="copyRoom" class="link" type="button">複製代碼</button>
+      </div>
+      <span id="userLabel"></span>
+    </div>
+
+    <div class="grid">
+      <div class="tile">
+        <video id="localVideo" autoplay playsinline muted></video>
+        <span class="name-tag">你</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="toggleMic" type="button">關閉麥克風</button>
+      <button id="toggleCam" type="button">關閉攝影機</button>
+      <button id="leave" class="danger" type="button">離開</button>
+    </div>
+    <p id="meetingMsg" class="msg"></p>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
