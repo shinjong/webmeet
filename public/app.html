@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>我的會議 – WebMeet 視訊會議</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="topbar"></div>
+<main class="container">
+  <div class="quick">
+    <div class="card">
+      <div class="row"><div class="quick-icon" style="background:#dbeafe">🎥</div><h2 style="margin:0">立即開會</h2></div>
+      <input id="instant-title" type="text" maxlength="100" placeholder="會議名稱（可留白）">
+      <button id="instant-btn" class="btn" type="button">開始新會議</button>
+    </div>
+    <div class="card">
+      <div class="row"><div class="quick-icon" style="background:#dcfce7">🔗</div><h2 style="margin:0">加入會議</h2></div>
+      <input id="join-code" type="text" inputmode="numeric" placeholder="輸入會議代碼，例如 123-456-789">
+      <button id="join-btn" class="btn secondary" type="button">加入</button>
+    </div>
+  </div>
+
+  <div class="dash-grid">
+    <section class="card">
+      <h2 id="form-title">📅 預約會議</h2>
+      <form id="schedule-form" class="stack">
+        <div><label for="s-title">會議名稱</label><input id="s-title" type="text" maxlength="100" required></div>
+        <div class="row">
+          <div class="grow"><label for="s-start">開始時間</label><input id="s-start" type="datetime-local" required></div>
+          <div style="width:110px"><label for="s-dur">時長（分鐘）</label><input id="s-dur" type="number" min="5" max="1440" step="5" value="60" required></div>
+        </div>
+        <div><label for="s-desc">會議說明</label><textarea id="s-desc" maxlength="2000" placeholder="議程、注意事項等（選填）"></textarea></div>
+        <div>
+          <label>邀請成員 <span class="muted small" id="invite-count"></span></label>
+          <input id="s-filter" type="search" placeholder="搜尋姓名或帳號" style="margin-bottom:6px">
+          <div class="picker" id="s-picker"></div>
+          <p class="muted small" style="margin:6px 0 0">受邀者會在自己的會議清單中看到這場會議。任何登入的使用者也可以用會議代碼加入。</p>
+        </div>
+        <div class="error-text" id="s-err"></div>
+        <div class="row">
+          <button class="btn grow" type="submit" id="s-submit">建立預約</button>
+          <button class="btn secondary hidden" type="button" id="s-cancel-edit">取消編輯</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">我的會議</h2>
+        <button class="btn ghost sm" type="button" id="refresh-btn">重新整理</button>
+      </div>
+      <div id="upcoming"></div>
+      <details id="past-wrap">
+        <summary>過去的會議</summary>
+        <div id="past"></div>
+      </details>
+    </section>
+  </div>
+</main>
+<script src="/js/common.js"></script>
+<script src="/js/app.js"></script>
+</body>
+</html>

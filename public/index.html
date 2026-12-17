@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登入 – WebMeet 視訊會議</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="card auth-card">
+    <div class="brand"><span class="brand-logo">▶</span>WebMeet 視訊會議</div>
+    <p class="muted small" style="text-align:center;margin:0">多人視訊・分享畫面・文字討論・預約會議</p>
+
+    <div id="first-run" class="notice hidden" style="background:#eff6ff;border-color:#bfdbfe;color:#1e40af;margin-top:16px">
+      系統尚無任何帳號，請建立第一個帳號，它將自動成為<b>管理員</b>。
+    </div>
+
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="login" type="button">登入</button>
+      <button class="tab" data-tab="register" type="button">註冊</button>
+    </div>
+
+    <form id="login-form" class="stack" autocomplete="on">
+      <div><label for="l-user">帳號</label><input id="l-user" type="text" autocomplete="username" required></div>
+      <div><label for="l-pass">密碼</label><input id="l-pass" type="password" autocomplete="current-password" required></div>
+      <div class="error-text" id="l-err"></div>
+      <button class="btn block" type="submit">登入</button>
+    </form>
+
+    <form id="register-form" class="stack hidden" autocomplete="on">
+      <div><label for="r-user">帳號</label><input id="r-user" type="text" autocomplete="username" placeholder="3–32 個英數字或 _ . -" required></div>
+      <div><label for="r-name">顯示名稱</label><input id="r-name" type="text" maxlength="40" placeholder="會議中其他人看到的名字" required></div>
+      <div><label for="r-pass">密碼</label><input id="r-pass" type="password" autocomplete="new-password" placeholder="至少 8 個字元" required></div>
+      <div><label for="r-pass2">確認密碼</label><input id="r-pass2" type="password" autocomplete="new-password" required></div>
+      <div class="error-text" id="r-err"></div>
+      <button class="btn block" type="submit">建立帳號</button>
+    </form>
+    <p id="no-register" class="muted small hidden" style="text-align:center">本系統未開放自行註冊，請聯絡管理員建立帳號。</p>
+  </div>
+</div>
+<script src="/js/common.js"></script>
+<script>
+(async function () {
+  const params = new URLSearchParams(location.search);
+  const nextRaw = params.get('next') || '/app';
+  const next = /^\/(?!\/)/.test(nextRaw) ? nextRaw : '/app';
+
+  // 已登入就直接進入
+  try { await API.get('/api/auth/me'); location.replace(next); return; } catch { /* 未登入 */ }
+
+  const cfg = await API.get('/api/config').catch(() => ({ allowRegistration: true, hasUsers: true }));
+  const tabs = document.querySelectorAll('#tabs .tab');
+  const show = (name) => {
+    tabs.forEach((t) => t.classList.toggle('active', t.dataset.tab === name));
+    $('#login-form').classList.toggle('hidden', name !== 'login');
+    $('#register-form').classList.toggle('hidden', name !== 'register');
+  };
+  tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab)));
+
+  if (!cfg.hasUsers) {
+    $('#first-run').classList.remove('hidden');
+    $('#tabs').classList.add('hidden');
+    show('register');
+  } else if (!cfg.allowRegistration) {
+    $('#tabs').classList.add('hidden');
+    $('#no-register').classList.remove('hidden');
+  }
+
+  $('#login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = e.submitter; btn.disabled = true; $('#l-err').textContent = '';
+    try {
+      await API.post('/api/auth/login', { username: $('#l-user').value.trim(), password: $('#l-pass').value });
+      location.replace(next);
+    } catch (err) { $('#l-err').textContent = err.message; btn.disabled = false; }
+  });
+
+  $('#register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('#r-err').textContent = '';
+    if ($('#r-pass').value !== $('#r-pass2').value) { $('#r-err').textContent = '兩次輸入的密碼不一致'; return; }
+    const btn = e.submitter; btn.disabled = true;
+    try {
+      await API.post('/api/auth/register', {
+        username: $('#r-user').value.trim(), displayName: $('#r-name').value.trim(), password: $('#r-pass').value,
+      });
+      location.replace(next);
+    } catch (err) { $('#r-err').textContent = err.message; btn.disabled = false; }
+  });
+})();
+</script>
+</body>
+</html>

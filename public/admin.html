@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>系統管理 – WebMeet 視訊會議</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="topbar"></div>
+<main class="container stack">
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">帳號管理</h2>
+      <div class="row">
+        <input id="filter" type="search" placeholder="搜尋帳號或名稱" style="width:220px">
+        <button class="btn" type="button" id="add-btn">＋ 新增帳號</button>
+      </div>
+    </div>
+    <p class="muted small">停用帳號或重設密碼後，該使用者在所有裝置上的登入都會立即失效，進行中的會議也會被中斷。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>帳號</th><th>顯示名稱</th><th>角色</th><th>狀態</th><th>建立時間</th><th>最後登入</th><th style="text-align:right">操作</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script src="/js/common.js"></script>
+<script>
+(async function () {
+  const me = await requireUser();
+  if (me.role !== 'admin') { location.replace('/app'); return; }
+  $('#topbar').replaceWith(topbar(me, { active: 'admin' }));
+  let users = [];
+
+  async function load() {
+    try { users = (await API.get('/api/admin/users')).users; render(); }
+    catch (e) { toast(e.message, 'error'); }
+  }
+
+  async function patch(u, body, okMsg) {
+    try { await API.patch(`/api/admin/users/${u.id}`, body); toast(okMsg, 'success'); load(); }
+    catch (e) { toast(e.message, 'error'); }
+  }
+
+  function render() {
+    const f = $('#filter').value.trim().toLowerCase();
+    const list = users.filter((u) => !f || u.username.toLowerCase().includes(f) || u.displayName.toLowerCase().includes(f));
+    $('#rows').replaceChildren(...list.map((u) => {
+      const self = u.id === me.id;
+      return h('tr', { class: u.active ? '' : 'inactive' },
+        h('td', {}, u.username, self ? h('span', { class: 'muted small' }, '（我）') : null),
+        h('td', {}, u.displayName),
+        h('td', {}, u.role === 'admin' ? h('span', { class: 'badge admin' }, '管理員') : '一般使用者'),
+        h('td', {}, u.active ? h('span', { class: 'badge live' }, '啟用') : h('span', { class: 'badge cancelled' }, '停用')),
+        h('td', { class: 'small' }, fmtDateTime(u.createdAt)),
+        h('td', { class: 'small' }, u.lastLogin ? fmtDateTime(u.lastLogin) : '—'),
+        h('td', { style: 'text-align:right;white-space:nowrap' },
+          h('button', { class: 'btn ghost sm', type: 'button', onclick: () => editUser(u) }, '編輯'),
+          h('button', { class: 'btn ghost sm', type: 'button', onclick: () => resetPw(u) }, '重設密碼'),
+          !self ? h('button', { class: 'btn ghost sm', type: 'button', onclick: () => patch(u, { active: !u.active }, u.active ? '已停用' : '已啟用') }, u.active ? '停用' : '啟用') : null,
+          !self ? h('button', {
+            class: 'btn ghost sm', style: 'color:var(--danger)', type: 'button',
+            onclick: async () => {
+              if (!confirm(`確定要刪除帳號「${u.username}」嗎？此使用者主持的會議也會一併刪除，且無法復原。`)) return;
+              try { await API.del(`/api/admin/users/${u.id}`); toast('已刪除'); load(); } catch (e) { toast(e.message, 'error'); }
+            },
+          }, '刪除') : null));
+    }));
+  }
+
+  function editUser(u) {
+    const name = h('input', { type: 'text', maxlength: 40, value: u.displayName });
+    const role = h('select', {}, h('option', { value: 'user' }, '一般使用者'), h('option', { value: 'admin' }, '管理員'));
+    role.value = u.role;
+    if (u.id === me.id) role.disabled = true;
+    const err = h('div', { class: 'error-text' });
+    openModal(`編輯帳號 ${u.username}`, h('div', { class: 'stack' },
+      h('div', {}, h('label', {}, '顯示名稱'), name),
+      h('div', {}, h('label', {}, '角色'), role), err), [
+      { label: '取消', class: 'secondary', onClick: (c) => c() },
+      {
+        label: '儲存', onClick: async (close) => {
+          try {
+            const body = { displayName: name.value };
+            if (!role.disabled) body.role = role.value;
+            await API.patch(`/api/admin/users/${u.id}`, body);
+            close(); toast('已儲存', 'success'); load();
+          } catch (e) { err.textContent = e.message; }
+        },
+      }]);
+  }
+
+  function resetPw(u) {
+    const pw = h('input', { type: 'text', autocomplete: 'off', placeholder: '至少 8 個字元' });
+    const gen = () => { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'; const a = crypto.getRandomValues(new Uint32Array(12)); pw.value = [...a].map((x) => c[x % c.length]).join(''); };
+    gen();
+    const err = h('div', { class: 'error-text' });
+    openModal(`重設 ${u.username} 的密碼`, h('div', { class: 'stack' },
+      h('div', {}, h('label', {}, '新密碼'), h('div', { class: 'row' }, h('div', { class: 'grow' }, pw), h('button', { class: 'btn secondary sm', type: 'button', onclick: gen }, '隨機產生'))),
+      h('p', { class: 'muted small', style: 'margin:0' }, '請將新密碼告知使用者，並建議其登入後自行變更。'), err), [
+      { label: '取消', class: 'secondary', onClick: (c) => c() },
+      {
+        label: '重設', onClick: async (close) => {
+          try {
+            await API.patch(`/api/admin/users/${u.id}`, { password: pw.value });
+            await copyText(pw.value);
+            close(); toast('密碼已重設，並已複製到剪貼簿', 'success'); load();
+          } catch (e) { err.textContent = e.message; }
+        },
+      }]);
+  }
+
+  $('#add-btn').addEventListener('click', () => {
+    const un = h('input', { type: 'text', placeholder: '3–32 個英數字或 _ . -' });
+    const dn = h('input', { type: 'text', maxlength: 40 });
+    const pw = h('input', { type: 'text', autocomplete: 'off', placeholder: '至少 8 個字元' });
+    const role = h('select', {}, h('option', { value: 'user' }, '一般使用者'), h('option', { value: 'admin' }, '管理員'));
+    const err = h('div', { class: 'error-text' });
+    openModal('新增帳號', h('div', { class: 'stack' },
+      h('div', {}, h('label', {}, '帳號'), un),
+      h('div', {}, h('label', {}, '顯示名稱'), dn),
+      h('div', {}, h('label', {}, '初始密碼'), pw),
+      h('div', {}, h('label', {}, '角色'), role), err), [
+      { label: '取消', class: 'secondary', onClick: (c) => c() },
+      {
+        label: '建立', onClick: async (close) => {
+          try {
+            await API.post('/api/admin/users', { username: un.value.trim(), displayName: dn.value.trim(), password: pw.value, role: role.value });
+            close(); toast('帳號已建立', 'success'); load();
+          } catch (e) { err.textContent = e.message; }
+        },
+      }]);
+  });
+
+  $('#filter').addEventListener('input', render);
+  load();
+})();
+</script>
+</body>
+</html>

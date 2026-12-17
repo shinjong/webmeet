@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>會議室 – WebMeet 視訊會議</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="room">
+
+<!-- 進入前的預覽畫面 -->
+<div class="overlay" id="lobby">
+  <div class="lobby">
+    <div>
+      <div class="tile preview mirror" id="preview-tile">
+        <video id="preview" autoplay playsinline muted></video>
+        <div class="avatar"><span id="preview-avatar"></span></div>
+      </div>
+      <div class="lobby-toggles">
+        <button class="ctrl" id="lobby-mic" type="button"><span class="ico">🎤</span><span class="ctrl-label">麥克風</span></button>
+        <button class="ctrl" id="lobby-cam" type="button"><span class="ico">📷</span><span class="ctrl-label">攝影機</span></button>
+      </div>
+    </div>
+    <div>
+      <h1 id="lobby-title">載入中…</h1>
+      <div class="info" id="lobby-info"></div>
+      <div class="notice hidden" id="media-notice"></div>
+      <div class="error-text" id="lobby-err" style="margin-bottom:10px"></div>
+      <div class="row">
+        <button class="btn" id="join-now" type="button" disabled>加入會議</button>
+        <a class="btn secondary" href="/app">返回</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 會議結束 / 被移出 -->
+<div class="overlay hidden" id="ended">
+  <div class="end-card">
+    <h1 id="ended-title">您已離開會議</h1>
+    <p class="muted" id="ended-msg"></p>
+    <div class="row" style="justify-content:center;margin-top:16px">
+      <button class="btn secondary hidden" id="rejoin" type="button">重新加入</button>
+      <a class="btn" href="/app">回到我的會議</a>
+    </div>
+  </div>
+</div>
+
+<div class="room-shell">
+  <header class="room-header">
+    <span class="title" id="room-title"></span>
+    <span class="code" id="room-code"></span>
+    <span class="clock" id="room-clock"></span>
+  </header>
+  <div class="room-main">
+    <div class="stage" id="stage">
+      <div class="spotlight" id="spotlight"></div>
+      <div class="grid" id="grid"></div>
+    </div>
+    <aside class="side hidden" id="side">
+      <div class="side-tabs">
+        <button class="tab active" data-panel="chat" type="button">聊天</button>
+        <button class="tab" data-panel="people" type="button">成員 (<span id="people-count">1</span>)</button>
+        <button class="side-close" id="side-close" type="button" aria-label="關閉">×</button>
+      </div>
+      <div class="side-panel" id="panel-chat">
+        <div class="chat-list" id="chat-list"></div>
+        <form class="chat-form" id="chat-form">
+          <textarea id="chat-input" rows="1" maxlength="2000" placeholder="輸入訊息，Enter 送出、Shift+Enter 換行"></textarea>
+          <button class="btn" type="submit">送出</button>
+        </form>
+      </div>
+      <div class="side-panel hidden" id="panel-people">
+        <div class="people-list" id="people-list"></div>
+        <div class="people-actions hidden" id="host-actions">
+          <button class="btn secondary sm block" id="mute-all" type="button">全部靜音</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+  <nav class="controls">
+    <button class="ctrl" id="btn-mic" type="button" title="麥克風 (Ctrl+D)"><span class="ico">🎤</span><span class="ctrl-label">靜音</span></button>
+    <button class="ctrl" id="btn-cam" type="button" title="攝影機 (Ctrl+E)"><span class="ico">📷</span><span class="ctrl-label">關閉視訊</span></button>
+    <button class="ctrl" id="btn-share" type="button" title="分享畫面"><span class="ico">🖥️</span><span class="ctrl-label">分享畫面</span></button>
+    <button class="ctrl" id="btn-chat" type="button" title="聊天"><span class="ico">💬</span><span class="ctrl-label">聊天</span><span class="dot hidden" id="unread"></span></button>
+    <button class="ctrl" id="btn-people" type="button" title="成員"><span class="ico">👥</span><span class="ctrl-label">成員</span></button>
+    <button class="ctrl" id="btn-invite" type="button" title="複製邀請"><span class="ico">🔗</span><span class="ctrl-label">邀請</span></button>
+    <button class="ctrl leave" id="btn-leave" type="button"><span class="ico">📞</span><span class="ctrl-label">離開</span></button>
+    <button class="ctrl leave hidden" id="btn-end" type="button" title="結束所有人的會議"><span class="ico">⏹</span><span class="ctrl-label">結束會議</span></button>
+  </nav>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/room.js"></script>
+</body>
+</html>
